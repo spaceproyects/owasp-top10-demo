@@ -43,7 +43,10 @@ document.getElementById('login').onsubmit = async (e) => {
   const f = new FormData(e.target);
   const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ usuario: f.get('usuario'), clave: f.get('clave') }) });
-  document.getElementById('salida').textContent = r.status + '  ' + await r.text();
+  const d = await r.json().catch(() => ({}));
+  document.getElementById('salida').textContent = r.ok
+    ? '✅ SESIÓN INICIADA como "' + d.usuario + '" (rol: ' + d.rol + ')'
+    : '⛔ ACCESO DENEGADO (HTTP ' + r.status + '): ' + (d.error || 'error');
 };`;
 
 /**
