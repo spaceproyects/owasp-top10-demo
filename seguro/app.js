@@ -18,7 +18,7 @@ function verificarClave(clave, guardada) {
 
 // A02 -> sin claves por defecto: la del admin viene de una variable de entorno.
 // (El valor de respaldo existe solo para que la demo funcione sin configurar nada.)
-const CLAVE_ADMIN = process.env.ADMIN_CLAVE || 'Adm!n-Demo-7f3K-2026';
+const CLAVE_ADMIN = process.env.ADMIN_CLAVE || 'Admin2026';
 const db = crearBaseDeDatos([
   { id: 1, usuario: 'ana', clave: hashClave('Ana#Segura2026'), rol: 'cliente' },
   { id: 2, usuario: 'luis', clave: hashClave('luis2026'), rol: 'cliente' },

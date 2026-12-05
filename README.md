@@ -76,7 +76,7 @@ npm run seguro       # http://localhost:3001
 |---|---|---|
 | ana | `Ana#Segura2026` | cliente |
 | luis | `luis2026` | cliente |
-| admin | `admin` (vulnerable) / `Adm!n-Demo-7f3K-2026` (segura, o la variable `ADMIN_CLAVE`) | admin |
+| admin | `admin` (vulnerable) / `Admin2026` (segura, o la variable `ADMIN_CLAVE`) | admin |
 
 ## Referencia
 

@@ -11,7 +11,7 @@ const PV = Number(process.env.PUERTO_VULNERABLE) || 3000;
 const PS = Number(process.env.PUERTO_SEGURO) || 3001;
 const TIENDAS = [
   { nombre: 'VULNERABLE', url: `http://localhost:${PV}`, claveAdmin: 'admin' },
-  { nombre: 'SEGURA', url: `http://localhost:${PS}`, claveAdmin: process.env.ADMIN_CLAVE || 'Adm!n-Demo-7f3K-2026' },
+  { nombre: 'SEGURA', url: `http://localhost:${PS}`, claveAdmin: process.env.ADMIN_CLAVE || 'Admin2026' },
 ];
 
 // ---------------------------------------------------------------- utilidades
