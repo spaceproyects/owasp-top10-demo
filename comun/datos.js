@@ -35,8 +35,22 @@ function crearBaseDeDatos(usuarios) {
   return db;
 }
 
-// Página web mínima para mostrar la tienda en vivo durante la exposición.
-function paginaInicio(titulo, color) {
+// Script del formulario de login. La tienda vulnerable lo mete dentro del HTML;
+// la segura lo sirve como archivo aparte (/app.js) para poder prohibir scripts en línea.
+const SCRIPT_LOGIN = `
+document.getElementById('login').onsubmit = async (e) => {
+  e.preventDefault();
+  const f = new FormData(e.target);
+  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ usuario: f.get('usuario'), clave: f.get('clave') }) });
+  document.getElementById('salida').textContent = r.status + '  ' + await r.text();
+};`;
+
+/**
+ * Página web mínima para mostrar la tienda en vivo durante la exposición.
+ * @param {string} scripts  Etiquetas <script> que decide cada tienda.
+ */
+function paginaInicio(titulo, color, scripts) {
   return `<!doctype html><html lang="es"><head><meta charset="utf-8">
 <title>${titulo}</title>
 <style>
@@ -52,15 +66,8 @@ function paginaInicio(titulo, color) {
 <form action="/buscar" method="get"><b>Buscar productos</b><br>
  <input name="q" placeholder="ej: teclado"> <button>Buscar</button></form>
 <pre id="salida">Prueba: usuario  admin' --   con cualquier clave</pre>
-<script>
-document.getElementById('login').onsubmit = async (e) => {
-  e.preventDefault();
-  const f = new FormData(e.target);
-  const r = await fetch('/api/login', { method: 'POST', headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ usuario: f.get('usuario'), clave: f.get('clave') }) });
-  document.getElementById('salida').textContent = r.status + '  ' + await r.text();
-};
-</script></body></html>`;
+${scripts}
+</body></html>`;
 }
 
-module.exports = { crearBaseDeDatos, paginaInicio, PRODUCTOS };
+module.exports = { crearBaseDeDatos, paginaInicio, SCRIPT_LOGIN, PRODUCTOS };

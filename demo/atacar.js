@@ -5,9 +5,13 @@ const path = require('node:path');
 const vulnerable = require('../vulnerable/app');
 const seguro = require('../seguro/app');
 
+// Puertos por defecto 3000 y 3001; se pueden cambiar si ya están ocupados:
+//   PUERTO_VULNERABLE=4000 PUERTO_SEGURO=4001 npm run ataque
+const PV = Number(process.env.PUERTO_VULNERABLE) || 3000;
+const PS = Number(process.env.PUERTO_SEGURO) || 3001;
 const TIENDAS = [
-  { nombre: 'VULNERABLE', url: 'http://localhost:3000', claveAdmin: 'admin' },
-  { nombre: 'SEGURA', url: 'http://localhost:3001', claveAdmin: process.env.ADMIN_CLAVE || 'Adm!n-Demo-7f3K-2026' },
+  { nombre: 'VULNERABLE', url: `http://localhost:${PV}`, claveAdmin: 'admin' },
+  { nombre: 'SEGURA', url: `http://localhost:${PS}`, claveAdmin: process.env.ADMIN_CLAVE || 'Adm!n-Demo-7f3K-2026' },
 ];
 
 // ---------------------------------------------------------------- utilidades
@@ -60,16 +64,26 @@ const ATAQUES = [
   },
   {
     id: 'A03', nombre: 'Fallas en la cadena de suministro de software',
-    como: 'Revisa cómo se declaran las dependencias (versiones fijas + lockfile)',
+    como: 'Busca código de terceros sin control en la página y dependencias sin versión fija',
     async ejecutar(t) {
+      const hallazgos = [];
+      // 1) En la página: scripts de otros dominios sin versión fija o sin control de integridad.
+      const pagina = await pedir(t.url, '/');
+      const externos = [...pagina.texto.matchAll(/<script[^>]*src="(https?:\/\/[^"]+)"[^>]*>/g)];
+      for (const [etiqueta, src] of externos) {
+        if (/@latest|@\*/.test(src) || !/integrity=/.test(etiqueta)) hallazgos.push(`la página carga ${src} sin versión fija ni integridad`);
+      }
+      // 2) En el proyecto: cómo se declaran las dependencias.
       const raiz = path.join(__dirname, '..');
       const archivo = t.nombre === 'VULNERABLE' ? 'dependencias/package.vulnerable.json' : 'package.json';
       const pkg = JSON.parse(fs.readFileSync(path.join(raiz, archivo), 'utf8'));
       const sueltas = Object.entries(pkg.dependencies || {}).filter(([, v]) => !/^\d+\.\d+\.\d+$/.test(v));
       const lock = t.nombre === 'SEGURA' && fs.existsSync(path.join(raiz, 'package-lock.json'));
-      return sueltas.length || !lock
-        ? { exito: true, detalle: `Versiones sin fijar: ${sueltas.map(([n, v]) => `${n}@${v}`).join(', ') || '-'}; lockfile: ${lock ? 'sí' : 'NO'}` }
-        : { exito: false, detalle: `Todas las versiones fijas (${Object.entries(pkg.dependencies).map(([n, v]) => `${n}@${v}`).join(', ')}) y package-lock.json presente` };
+      if (sueltas.length) hallazgos.push(`versiones sin fijar: ${sueltas.map(([n, v]) => `${n}@${v}`).join(', ')}`);
+      if (!lock) hallazgos.push('sin package-lock.json');
+      return hallazgos.length
+        ? { exito: true, detalle: hallazgos.join(' | ') }
+        : { exito: false, detalle: `Sin scripts de terceros en la página; dependencias fijas (${Object.entries(pkg.dependencies).map(([n, v]) => `${n}@${v}`).join(', ')}) y lockfile` };
     },
   },
   {
@@ -171,7 +185,7 @@ const ATAQUES = [
 
 // ---------------------------------------------------------------- ejecución
 (async () => {
-  const servidores = [vulnerable.iniciar(3000), seguro.iniciar(3001)];
+  const servidores = [vulnerable.iniciar(PV), seguro.iniciar(PS)];
   await new Promise((r) => setTimeout(r, 300));
   console.log('\n══════════ OWASP Top 10:2025 — ataque en vivo ══════════\n');
   let resumen = { VULNERABLE: 0, SEGURA: 0 };

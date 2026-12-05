@@ -20,6 +20,18 @@ npm install
 npm run ataque
 ```
 
+Si los puertos 3000 o 3001 están ocupados:
+
+```bash
+# Git Bash, macOS o Linux
+PUERTO_VULNERABLE=4000 PUERTO_SEGURO=4001 npm run ataque
+```
+
+```powershell
+# PowerShell (Windows)
+$env:PUERTO_VULNERABLE=4000; $env:PUERTO_SEGURO=4001; npm run ataque
+```
+
 Resultado esperado:
 
 ```
@@ -49,11 +61,11 @@ npm run seguro       # http://localhost:3001
 |---|---|---|---|
 | A01 | Control de acceso roto | `/api/pedidos/:id` devuelve pedidos de **otros** usuarios (IDOR) | La consulta exige `usuario_id` = usuario de la sesión |
 | A02 | Configuración de seguridad incorrecta | `/debug` con secretos, admin con clave `admin`, cabecera `X-Powered-By`, stack traces | Sin `/debug`, clave por variable de entorno, cabeceras de seguridad, errores genéricos |
-| A03 | Fallas en la cadena de suministro | Dependencias con `*`, `latest`, `^` y sin lockfile | Versiones exactas + `package-lock.json` + `npm audit` / `npm ci` |
+| A03 | Fallas en la cadena de suministro | La página carga `lodash@latest` desde un CDN sin control de integridad; dependencias con `*`, `latest`, `^` y sin lockfile | Sin scripts de terceros (solo `/app.js` propio), versiones exactas + `package-lock.json` + `npm audit` / `npm ci` |
 | A04 | Fallas criptográficas | Contraseñas en **texto plano** | Hash **scrypt** con sal aleatoria |
-| A05 | Inyección | SQL armado concatenando texto; HTML sin escapar | Consultas parametrizadas (`?`) y escape de HTML |
+| A05 | Inyección | SQL armado concatenando texto; HTML sin escapar | Consultas parametrizadas (`?`), escape de HTML y CSP que prohíbe scripts en línea |
 | A06 | Diseño inseguro | El servidor confía en el **precio** que manda el navegador | Precio desde la BD y cantidad validada (1–10) |
-| A07 | Fallas de autenticación | Intentos ilimitados, token predecible y sin vencimiento | Bloqueo tras 5 fallos, token con vencimiento de 30 min |
+| A07 | Fallas de autenticación | Intentos ilimitados, token predecible y sin vencimiento | Bloqueo tras 5 fallos, token con vencimiento de 30 min y misma respuesta exista o no el usuario |
 | A08 | Fallas de integridad de software o datos | Token = JSON en Base64 **sin firma** → se cambia `rol` a `admin` | Token firmado con **HMAC-SHA256** |
 | A09 | Fallas de registro y alertas | No registra fallos y **guarda contraseñas** en el log | Registra cada evento con hora e IP, sin claves, y lanza **alerta** de fuerza bruta |
 | A10 | Manejo incorrecto de condiciones excepcionales | Un `catch` que hace `next()` → token roto = acceso de admin (*fail open*) | Ante cualquier error se niega el acceso (*fail closed*) |

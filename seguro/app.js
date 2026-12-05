@@ -2,7 +2,7 @@
 //    Compárala línea por línea con vulnerable/app.js.
 const crypto = require('node:crypto');
 const express = require('express');
-const { crearBaseDeDatos, paginaInicio } = require('../comun/datos');
+const { crearBaseDeDatos, paginaInicio, SCRIPT_LOGIN } = require('../comun/datos');
 
 // A04 Fallas criptográficas -> las contraseñas se guardan con scrypt + sal aleatoria.
 function hashClave(clave) {
@@ -64,7 +64,9 @@ app.disable('x-powered-by'); // A02 -> no anunciar la tecnología del servidor
 app.use(express.json({ limit: '10kb' }));
 app.use((req, res, next) => { // A02 -> cabeceras de seguridad
   res.set({
-    'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'",
+    // A05 + A03 -> solo se ejecutan scripts servidos por esta misma tienda:
+    // ni scripts en línea (bloquea XSS) ni librerías de terceros sin control.
+    'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'",
     'X-Content-Type-Options': 'nosniff',
     'X-Frame-Options': 'DENY',
     'Referrer-Policy': 'no-referrer',
@@ -91,11 +93,16 @@ function soloAdmin(req, res, next) {
 }
 
 // A07 -> bloqueo tras 5 intentos fallidos (frena la fuerza bruta).
+const HASH_FALSO = hashClave(crypto.randomBytes(16).toString('hex'));
 const MAX_INTENTOS = 5;
 const BLOQUEO_MS = 15 * 60 * 1000;
 const intentos = new Map(); // usuario -> { fallos, bloqueadoHasta }
 
-app.get('/', (req, res) => res.send(paginaInicio('Tienda SEGURA', '#1e8449')));
+// A03 Cadena de suministro -> la página no carga código de terceros desde internet:
+// su único script lo sirve la propia tienda. Las dependencias del servidor tienen
+// versión exacta en package.json y quedan congeladas en package-lock.json.
+app.get('/', (req, res) => res.send(paginaInicio('Tienda SEGURA', '#1e8449', '<script src="/app.js"></script>')));
+app.get('/app.js', (req, res) => res.type('application/javascript').send(SCRIPT_LOGIN));
 
 app.post('/api/login', (req, res) => {
   const { usuario, clave } = req.body || {};
@@ -110,7 +117,10 @@ app.post('/api/login', (req, res) => {
 
   // A05 Inyección -> consulta PARAMETRIZADA: el "?" nunca se interpreta como SQL.
   const u = db.prepare('SELECT * FROM usuarios WHERE usuario = ?').get(usuario);
-  if (!u || !verificarClave(clave, u.clave)) {
+  // A07 -> si el usuario no existe se verifica igual contra un hash falso, para que
+  // la respuesta tarde lo mismo y no delate qué usuarios existen.
+  const claveValida = verificarClave(clave, u ? u.clave : HASH_FALSO);
+  if (!u || !claveValida) {
     estado.fallos += 1;
     registrar('login_fallido', { usuario, ip: req.ip, fallos: estado.fallos });
     if (estado.fallos >= MAX_INTENTOS) {

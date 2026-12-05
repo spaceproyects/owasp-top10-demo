@@ -2,7 +2,7 @@
 //     Nunca uses este código en un proyecto real.
 //     Cada fallo está marcado con la categoría del OWASP Top 10:2025.
 const express = require('express');
-const { crearBaseDeDatos, paginaInicio } = require('../comun/datos');
+const { crearBaseDeDatos, paginaInicio, SCRIPT_LOGIN } = require('../comun/datos');
 
 // A04 Fallas criptográficas: las contraseñas se guardan en TEXTO PLANO.
 // A02 Configuración insegura: el admin usa la clave por defecto "admin".
@@ -48,7 +48,14 @@ function soloAdmin(req, res, next) {
 }
 
 // ---------------------------------------------------------------- rutas
-app.get('/', (req, res) => res.send(paginaInicio('Tienda VULNERABLE', '#c0392b')));
+// A03 Fallas en la cadena de suministro: la página carga una librería de un tercero
+// con la versión "latest" y sin control de integridad. Si mañana publican una versión
+// maliciosa de esa librería, se ejecuta en el navegador de todos nuestros clientes.
+// (Ver también dependencias/package.vulnerable.json: versiones sin fijar y sin lockfile.)
+const LIBRERIA_EXTERNA = 'https://cdn.jsdelivr.net/npm/lodash@latest/lodash.min.js';
+
+app.get('/', (req, res) => res.send(paginaInicio('Tienda VULNERABLE', '#c0392b',
+  `<script src="${LIBRERIA_EXTERNA}"></script>\n<script>${SCRIPT_LOGIN}</script>`)));
 
 // A05 Inyección SQL: la consulta se arma concatenando lo que escribe el usuario.
 //     usuario = admin' --   comenta el resto de la consulta y entra sin clave.
