@@ -156,6 +156,9 @@ app.get('/api/pedidos/:id', autenticado, (req, res) => {
 // A06 Diseño seguro -> el precio SIEMPRE sale de la base de datos y la cantidad se valida.
 app.post('/api/comprar', autenticado, (req, res) => {
   const { productoId, cantidad } = req.body || {};
+  if (!Number.isInteger(productoId)) {
+    return res.status(400).json({ error: 'Debes seleccionar un producto' });
+  }
   if (!Number.isInteger(cantidad) || cantidad < 1 || cantidad > 10) {
     return res.status(400).json({ error: 'La cantidad debe ser un entero entre 1 y 10' });
   }
